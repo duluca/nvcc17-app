@@ -1,0 +1,38 @@
+name: publish
+
+on:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '12'
+
+      - name: npm install
+        run: npm install --legacy-peer-deps --no-audit --no-fund
+
+      - name: npm run build
+        run: npm run build
+
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_HUB_USERNAME }}
+          password: ${{ secrets.DOCKER_HUB_TOKEN }}
+
+      - name: Build and push
+        run: |
+          docker build \
+            -t expertlysimple/nvcc17:latest \
+            -t expertlysimple/nvcc17:${{ github.sha }} \
+            .
+          docker push expertlysimple/nvcc17:latest
+          docker push expertlysimple/nvcc17:${{ github.sha }}
